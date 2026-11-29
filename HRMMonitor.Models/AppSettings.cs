@@ -733,6 +733,18 @@ public class AppSettings
 		}
 	}
 
+	public bool TrueTransparency
+	{
+		get
+		{
+			return GetBool("TrueTransparency", def: false);
+		}
+		set
+		{
+			Set("TrueTransparency", value);
+		}
+	}
+
 	public bool ShowDevTag
 	{
 		get

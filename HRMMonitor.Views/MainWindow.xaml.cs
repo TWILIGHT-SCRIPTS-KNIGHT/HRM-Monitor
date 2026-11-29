@@ -382,6 +382,8 @@ public partial class MainWindow : Window, IComponentConnector
 			ApplyFont(AppSettings.Instance.UiFont);
 			ApplyInterfaceScale(AppSettings.Instance.UiScalePercent, updateSlider: true);
 			ApplyGlassOpacity(AppSettings.Instance.GlassOpacityPercent, updateSlider: true);
+			TrueTransparencyCheck.IsChecked = instance.TrueTransparency;
+			ApplyTrueTransparency(instance.TrueTransparency);
 		ApplyTheme(instance.Theme);
 		foreach (ComboBoxItem item in (IEnumerable)PronounBox.Items)
 		{
@@ -1884,12 +1886,42 @@ public partial class MainWindow : Window, IComponentConnector
 		}
 	}
 
+	private void TrueTransparency_Changed(object sender, RoutedEventArgs e)
+	{
+		if (_suppressChanges || TrueTransparencyCheck == null)
+		{
+			return;
+		}
+
+		ApplyTrueTransparency(TrueTransparencyCheck.IsChecked == true);
+	}
+
+	/// <summary>
+	/// True transparency drops the shell to zero alpha so the layered window shows the
+	/// desktop itself. The glass opacity setting is kept, not overwritten, so turning the
+	/// toggle off returns to the tint the user already picked.
+	/// </summary>
+	private void ApplyTrueTransparency(bool enabled)
+	{
+		_trueTransparency = enabled;
+		if (GlassOpacitySlider != null)
+		{
+			GlassOpacitySlider.IsEnabled = !enabled;
+		}
+
+		PaintShell(AppSettings.Instance.Theme);
+		AppSettings.Instance.TrueTransparency = enabled;
+	}
+
 	private Color _accent = Color.FromRgb(0xE0, 0x35, 0x35);
 
 	// Backing alpha of the window, 0-100. This is the material's own
 	// transparency: fading GlassShell.Opacity washed the text out without
 	// ever letting more of the desktop through.
 	private double _glassOpacity = 65.0;
+
+	// When on, the shell is painted at alpha 0 and the layered window shows the desktop.
+	private bool _trueTransparency;
 
 	/// <summary>Mixes <paramref name="b"/> into <paramref name="a"/>; keeps a's alpha.</summary>
 	private static Color Blend(Color a, Color b, double amount)
@@ -2015,7 +2047,7 @@ public partial class MainWindow : Window, IComponentConnector
 			StartPoint = new Point(0.0, 0.0),
 			EndPoint = new Point(0.65, 1.0)
 		};
-		byte alpha = (byte)Math.Round(255.0 * Math.Clamp(_glassOpacity, 0.0, 100.0) / 100.0);
+		byte alpha = _trueTransparency ? (byte)0 : (byte)Math.Round(255.0 * Math.Clamp(_glassOpacity, 0.0, 100.0) / 100.0);
 		gradient.GradientStops.Add(new GradientStop(WithAlpha(TintShell(top), alpha), 0.0));
 		gradient.GradientStops.Add(new GradientStop(WithAlpha(TintShell(mid), alpha), 0.45));
 		gradient.GradientStops.Add(new GradientStop(WithAlpha(TintShell(bottom), alpha), 1.0));

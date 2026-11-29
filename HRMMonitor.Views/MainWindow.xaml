@@ -743,6 +743,9 @@
                   <TextBlock Name="GlassOpacityValue" Grid.Column="1" Text="65%" FontFamily="Consolas" FontSize="11" Margin="12,0,0,0" VerticalAlignment="Center" />
                 </Grid>
 
+                <CheckBox Name="TrueTransparencyCheck" Content="True transparency" Margin="0,12,0,0" Checked="TrueTransparency_Changed" Unchecked="TrueTransparency_Changed" ToolTip="Removes the window tint completely so your desktop shows through. The glass opacity slider has no effect while this is on." />
+                <TextBlock Style="{StaticResource HintText}" Text="Drops the tint to nothing: only the interface itself is drawn over whatever is behind the window." Margin="24,4,0,10" />
+
                 <TextBlock Text="FONT" Style="{StaticResource SectionHeader}" Margin="0,18,0,10" />
                 <ComboBox Name="FontBox" Height="34" SelectionChanged="Font_Changed">
                   <ComboBoxItem Content="Quicksand" />
