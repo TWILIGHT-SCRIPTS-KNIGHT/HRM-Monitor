@@ -28,7 +28,6 @@ public static class ReleaseCheck
 {
 	public static readonly (string Owner, string Repo)[] Sources =
 	{
-		("twilightknight869", "Multi-Purpose-HRM-Monitor-For-VRC"),
 		("TWILIGHT-SCRIPTS-KNIGHT", "HRM-Monitor")
 	};
 

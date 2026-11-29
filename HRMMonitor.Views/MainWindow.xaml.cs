@@ -1707,7 +1707,7 @@ public partial class MainWindow : Window, IComponentConnector
 
 	private void ViewSource_Click(object sender, RoutedEventArgs e)
 	{
-		Process.Start(new ProcessStartInfo("https://github.com/twilightknight869/Multi-Purpose-HRM-Monitor-For-VRC/tree/v2")
+		Process.Start(new ProcessStartInfo("https://github.com/TWILIGHT-SCRIPTS-KNIGHT/HRM-Monitor")
 		{
 			UseShellExecute = true
 		});

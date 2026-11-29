@@ -950,7 +950,7 @@
                   <Run>Run in the background unless you launch it</Run>
                   <LineBreak />
                   <LineBreak />
-                  <Run FontWeight="Bold">Settings location:</Run> <Run>Windows Registry → HKCU\Software\HRMMonitor\v2</Run><LineBreak /><Run FontWeight="Bold">Source code:</Run> <Run>github.com/twilightknight869/Multi-Purpose-HRM-Monitor-For-VRC (v2 branch)</Run>
+                  <Run FontWeight="Bold">Settings location:</Run> <Run>Windows Registry → HKCU\Software\HRMMonitor\v2</Run><LineBreak /><Run FontWeight="Bold">Source code:</Run> <Run>github.com/TWILIGHT-SCRIPTS-KNIGHT/HRM-Monitor</Run>
                 </TextBlock>
                 <Button Content="View Source Code on GitHub" Margin="0,0,0,10" HorizontalAlignment="Left" Click="ViewSource_Click" />
                 <Button Content="Scan on VirusTotal" HorizontalAlignment="Left" Click="VirusTotal_Click" />
