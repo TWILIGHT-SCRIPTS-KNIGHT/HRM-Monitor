@@ -1,0 +1,157 @@
+<Window x:Class="HRMInstaller.InstallerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="HRM Monitor Setup"
+        Width="600" Height="474"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" MouseLeftButtonDown="Window_MouseDown"
+        FontFamily="Segoe UI">
+  <Border CornerRadius="18" Background="#120D17" BorderBrush="#2E2136" BorderThickness="1">
+    <Border.Effect>
+      <DropShadowEffect BlurRadius="30" ShadowDepth="0" Opacity="0.6" Color="#000000" />
+    </Border.Effect>
+    <Border.Resources>
+      <Style x:Key="AccentButton" TargetType="Button">
+        <Setter Property="Background" Value="#FF4D5E" />
+        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Padding" Value="22,10" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="9">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}" />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Bg" Property="Background" Value="#FF6A78" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                  <Setter TargetName="Bg" Property="Opacity" Value="0.45" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <Style x:Key="GhostButton" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="#B5A7BD" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Padding" Value="16,10" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="9" BorderBrush="#2E2136" BorderThickness="1">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}" />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Bg" Property="Background" Value="#1D1424" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <Style x:Key="TinyClose" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="#8B7C94" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="Width" Value="30" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="15">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Bg" Property="Background" Value="#2A1E33" />
+                  <Setter Property="Foreground" Value="#FFFFFF" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <Style TargetType="CheckBox">
+        <Setter Property="Foreground" Value="#E8DEEB" />
+        <Setter Property="Margin" Value="0,7,0,0" />
+        <Setter Property="FontSize" Value="14" />
+      </Style>
+    </Border.Resources>
+
+    <Grid Margin="30,26,30,26">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+
+      <Grid Grid.Row="0">
+        <StackPanel Orientation="Horizontal">
+          <Border Width="52" Height="52" CornerRadius="14" Background="#1E1425" BorderBrush="#33243D" BorderThickness="1">
+            <TextBlock Text="&#x2665;" FontSize="26" Foreground="#FF4D5E"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="Segoe UI Symbol" />
+          </Border>
+          <StackPanel Margin="14,2,0,0" VerticalAlignment="Center">
+            <TextBlock Text="HRM MONITOR" Foreground="#FF4D5E" FontSize="12" FontWeight="Bold" />
+            <TextBlock Name="VersionText" Text="Setup" Foreground="#F4ECF6" FontSize="21" FontWeight="SemiBold" Margin="0,1,0,0" />
+          </StackPanel>
+        </StackPanel>
+        <Button Style="{StaticResource TinyClose}" Content="&#x2715;" HorizontalAlignment="Right" VerticalAlignment="Top" Click="Close_Click" />
+      </Grid>
+
+      <Border Name="UpdateBanner" Grid.Row="1" Visibility="Collapsed" Margin="0,18,0,0"
+              Background="#1A2436" BorderBrush="#2F4160" BorderThickness="1" CornerRadius="10" Padding="14,11">
+        <StackPanel Orientation="Horizontal">
+          <TextBlock Name="UpdateText" Foreground="#CFE0F5" FontSize="13" VerticalAlignment="Center"
+                     TextWrapping="Wrap" MaxWidth="360" />
+          <Button Name="UpdateButton" Content="Get it" Click="Update_Click" Margin="14,0,0,0"
+                  Style="{StaticResource GhostButton}" Padding="14,7" VerticalAlignment="Center" />
+        </StackPanel>
+      </Border>
+
+      <StackPanel Grid.Row="2" Margin="0,24,0,0">
+        <TextBlock Text="Install HRM Monitor for this Windows account."
+                   Foreground="#F4ECF6" FontSize="15" TextWrapping="Wrap" />
+        <TextBlock Text="No administrator rights needed — everything stays in your user profile."
+                   Foreground="#9C8EA5" FontSize="13" Margin="0,6,0,0" TextWrapping="Wrap" />
+
+        <Border Background="#171020" BorderBrush="#2B1F33" BorderThickness="1" CornerRadius="10" Padding="14,11" Margin="0,18,0,0">
+          <StackPanel>
+            <TextBlock Text="INSTALL LOCATION" Foreground="#7E6F87" FontSize="10.5" FontWeight="SemiBold" />
+            <TextBlock Name="PathText" Foreground="#D9CCDE" FontSize="12.5" Margin="0,3,0,0"
+                       FontFamily="Consolas" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+
+        <CheckBox Name="DesktopCheck" Content="Create a desktop shortcut" />
+        <CheckBox Name="LaunchCheck" Content="Launch HRM Monitor when setup finishes" IsChecked="True" />
+      </StackPanel>
+
+      <Grid Grid.Row="3" Margin="0,22,0,0">
+        <StackPanel>
+          <ProgressBar Name="Progress" Height="4" IsIndeterminate="True" Visibility="Collapsed"
+                       Background="#231830" Foreground="#FF4D5E" BorderThickness="0" Margin="0,0,0,10" />
+          <TextBlock Name="StatusText" Foreground="#9C8EA5" FontSize="12.5" TextWrapping="Wrap" Height="34" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+          <Button Name="CancelButton" Style="{StaticResource GhostButton}" Content="Cancel" Margin="0,0,10,0" Click="Close_Click" />
+          <Button Name="InstallButton" Style="{StaticResource AccentButton}" Content="Install" Click="Install_Click" />
+        </StackPanel>
+      </Grid>
+    </Grid>
+  </Border>
+</Window>

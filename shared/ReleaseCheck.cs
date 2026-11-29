@@ -1,0 +1,81 @@
+using System;
+using System.Net.Http;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace HRMShared;
+
+public sealed class ReleaseInfo
+{
+	public string Version { get; init; } = "";
+
+	public string Tag { get; init; } = "";
+
+	public string PageUrl { get; init; } = "";
+
+	public string ZipUrl { get; init; } = "";
+}
+
+/// <summary>
+/// Looks up the newest published build on GitHub. Every source is checked and the highest
+/// version wins, so releases can move between repositories without losing the update path.
+/// </summary>
+public static class ReleaseCheck
+{
+	public static readonly (string Owner, string Repo)[] Sources =
+	{
+		("twilightknight869", "Multi-Purpose-HRM-Monitor-For-VRC"),
+		("TWILIGHT-SCRIPTS-KNIGHT", "HRM-Monitor")
+	};
+
+	public static async Task<ReleaseInfo?> LatestAsync(HttpClient http, CancellationToken token = default)
+	{
+		ReleaseInfo? best = null;
+		Version? bestVersion = null;
+
+		foreach ((string owner, string repo) in Sources)
+		{
+			try
+			{
+				string url = $"https://api.github.com/repos/{owner}/{repo}/releases/latest";
+				using JsonDocument document = JsonDocument.Parse(await http.GetStringAsync(url, token));
+				JsonElement root = document.RootElement;
+				string tag = root.TryGetProperty("tag_name", out JsonElement tagElement) ? (tagElement.GetString() ?? "") : "";
+				if (!Version.TryParse(tag.TrimStart('v', 'V'), out Version? parsed))
+				{
+					continue;
+				}
+				if (bestVersion != null && parsed <= bestVersion)
+				{
+					continue;
+				}
+				bestVersion = parsed;
+				best = new ReleaseInfo
+				{
+					Version = parsed.ToString(3),
+					Tag = tag,
+					PageUrl = root.TryGetProperty("html_url", out JsonElement page) ? (page.GetString() ?? "") : "",
+					ZipUrl = root.TryGetProperty("zipball_url", out JsonElement zip) ? (zip.GetString() ?? "") : ""
+				};
+			}
+			catch (OperationCanceledException)
+			{
+				throw;
+			}
+			catch
+			{
+				// Offline or rate limited: the remaining sources may still answer.
+			}
+		}
+
+		return best;
+	}
+
+	public static bool IsNewer(string latest, string current)
+	{
+		return Version.TryParse((latest ?? "").TrimStart('v', 'V'), out Version? newer)
+			&& Version.TryParse((current ?? "").TrimStart('v', 'V'), out Version? older)
+			&& newer > older;
+	}
+}

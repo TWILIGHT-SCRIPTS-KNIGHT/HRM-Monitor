@@ -1,0 +1,967 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window x:Class="HRMMonitor.Views.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework" Title="HRM Monitor" Height="700" Width="620" MinHeight="580" MinWidth="520" WindowStyle="None" AllowsTransparency="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True" Background="Transparent" ResizeMode="CanResize" Foreground="{StaticResource TextPrimaryBrush}" FontFamily="Segoe UI" FontSize="13" WindowStartupLocation="CenterScreen" xmlns:views="clr-namespace:HRMMonitor.Views;assembly=HRMMonitor" StateChanged="Window_StateChanged" Closing="Window_Closing">
+  <!-- Borderless shell. GlassFrameThickness="-1" hands the whole client area to DWM so
+       the acrylic requested in GlassWindow.Apply() is visible through it, while
+       CaptionHeight="0" + ResizeBorderThickness keeps snap, resize and maximise working. -->
+
+  <!--
+    Spacing contract for this window. WPF StackPanel has no Spacing property, so every
+    stacked child carries its own margin. The rules are mechanical:
+
+      stacked control (CheckBox / TextBox / ComboBox / Button / Slider / row Grid)  0,0,0,6
+      field label above its control                                                0,0,0,4
+      section header (SectionHeader style)                                        0,20,0,8
+      hint text (HintText style)                                                  0,0,0,8
+      horizontal row of controls                                                  0,0,0,6 on the row
+
+    A control's 6px bottom margin is the gap to whatever follows, so hint text carries
+    no top margin of its own - otherwise the two would add up to 11px.
+  -->
+  <FrameworkElement.Resources>
+    <ResourceDictionary>
+      <Style x:Key="SectionHeader" TargetType="{x:Type TextBlock}">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="#FF888899" />
+        <Setter Property="Margin" Value="0,28,0,12" />
+      </Style>
+      <Style x:Key="HintText" TargetType="{x:Type TextBlock}">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="#FF7A7A92" />
+        <Setter Property="Margin" Value="0,0,0,12" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+      </Style>
+      <Style x:Key="FieldLabel" TargetType="{x:Type TextBlock}">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Foreground" Value="#FF888899" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+      </Style>
+      <Style x:Key="StatusDot" TargetType="{x:Type Ellipse}">
+        <Setter Property="Width" Value="8" />
+        <Setter Property="Height" Value="8" />
+        <Setter Property="Margin" Value="0,0,6,0" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+      </Style>
+      <Style x:Key="CaptionButton" TargetType="{x:Type Button}">
+        <Setter Property="Width" Value="34" />
+        <Setter Property="Height" Value="30" />
+        <Setter Property="Margin" Value="2,0,0,0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="#FFB9B9C9" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="{x:Type Button}">
+              <Border Background="{TemplateBinding Background}" CornerRadius="7">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="UIElement.IsMouseOver" Value="True">
+                  <Setter Property="Background" Value="#1FFFFFFF" />
+                  <Setter Property="Foreground" Value="#FFFFFFFF" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                  <Setter Property="Background" Value="#33FFFFFF" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <Style x:Key="CaptionCloseButton" TargetType="{x:Type Button}" BasedOn="{StaticResource CaptionButton}">
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="{x:Type Button}">
+              <Border Background="{TemplateBinding Background}" CornerRadius="7">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="UIElement.IsMouseOver" Value="True">
+                  <Setter Property="Background" Value="#FFe03535" />
+                  <Setter Property="Foreground" Value="#FFFFFFFF" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                  <Setter Property="Background" Value="#FFb81f1f" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+    </ResourceDictionary>
+  </FrameworkElement.Resources>
+
+  <!-- The shell itself. A gradient rather than a flat fill keeps the acrylic from
+       reading as a single dead rectangle, and stays translucent so the blur shows. -->
+  <Border x:Name="GlassShell"
+                 RenderOptions.ClearTypeHint="Enabled"
+                 Margin="12">
+            <Border.Effect>
+              <DropShadowEffect BlurRadius="34" ShadowDepth="0" Opacity="0.65" Color="#000000" />
+            </Border.Effect>
+    <Border.Background>
+      <LinearGradientBrush StartPoint="0,0" EndPoint="0.65,1">
+        <GradientStop Color="#A60D0D17" Offset="0" />
+        <GradientStop Color="#8C111020" Offset="0.45" />
+        <GradientStop Color="#B008080F" Offset="1" />
+      </LinearGradientBrush>
+    </Border.Background>
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="52" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
+        <Thumb Name="ResizeGrip" Grid.Row="1" Width="18" Height="18" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="SizeNWSE" DragDelta="ResizeGrip_DragDelta" Opacity="0.4">
+          <Thumb.Template>
+            <ControlTemplate TargetType="{x:Type Thumb}">
+              <Path Data="M1,11 L11,1 M1,17 L17,1" Stroke="#CCFFFFFF" StrokeThickness="1.4" />
+            </ControlTemplate>
+          </Thumb.Template>
+        </Thumb>
+
+
+    <Border Grid.Row="0" Background="#14FFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="0,0,0,1" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+      <Grid Margin="16,0">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock Text="♥ " FontFamily="Segoe UI Emoji" FontSize="16" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+          <TextBlock Text="HRM MONITOR" FontSize="14" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+          <Border Background="#1FFFFFFF" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="10" Padding="10,4" Margin="0,0,10,0">
+            <StackPanel Orientation="Horizontal">
+              <Ellipse Name="ConnDot" Style="{StaticResource StatusDot}" Fill="#FF333344" />
+              <TextBlock Name="ConnLbl" Text="disconnected" Foreground="#FFB9B9C9" FontSize="11" VerticalAlignment="Center" />
+            </StackPanel>
+          </Border>
+          <Button Style="{StaticResource CaptionButton}" Content="—" ToolTip="Minimize" Click="Minimize_Click" />
+          <Button Style="{StaticResource CaptionButton}" Content="▢" ToolTip="Maximize" Click="Maximize_Click" />
+          <Button Style="{StaticResource CaptionCloseButton}" Content="✕" ToolTip="Close" Click="Close_Click" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <TabControl Name="MainTabs" Grid.Row="1" SelectionChanged="MainTabs_SelectionChanged">
+
+      <!-- ============================= BROADCASTER ============================= -->
+      <TabItem Header="📡  Live">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="20,0,20,0">
+          <StackPanel Margin="0,16,0,28">
+<GroupBox Header="Heart Rate Monitor (Bluetooth)">
+              <StackPanel>
+                <TextBlock Style="{StaticResource HintText}" Text="Connects directly to a Bluetooth LE heart-rate monitor. For Apple Watch, run HeartCast on the iPhone, press Start on the watch, and keep HeartCast open while connecting." />
+                <TextBlock Name="HrBleStatusLbl" Text="Not connected" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,10" />
+                <ComboBox Name="HrDeviceCombo" Height="28" Margin="0,0,0,10" />
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                  <Button Name="HrScanBtn" Content="Scan" Width="90" Click="HrScan_Click" />
+                  <Button Name="HrConnectBtn" Content="Connect" Width="110" Margin="8,0,0,0" Click="HrConnect_Click" />
+                </StackPanel>
+                <CheckBox Name="HrAutoConnectCheck" Content="Auto-connect on launch" Margin="0,0,0,10" Checked="HrAutoConnect_Changed" Unchecked="HrAutoConnect_Changed" />
+                <TextBlock Style="{StaticResource HintText}" Text="Scans for BLE heart-rate devices (8 seconds), then connects. Diagnostic log: %APPDATA%\HeartixOSC\heartcast-debug.log" />
+              </StackPanel>
+            </GroupBox>
+
+            <Button Name="StartBtn" Content="▶   START OVERLAY" Height="44" FontSize="14" FontWeight="Bold" Margin="0,4,0,16" Click="Start_Click" />
+
+            <GroupBox Header="VRChat OSC">
+              <StackPanel>
+                <CheckBox Name="OscCheck" Content="Enable OSC avatar parameters (optional)" Margin="0,0,0,10" Checked="OscCheck_Changed" Unchecked="OscCheck_Changed" />
+                <TextBlock Style="{StaticResource HintText}" Text="Sends heart rate to your avatar. VRChat must be running with OSC enabled on port 9000." />
+<Expander Header="OSC address settings" Margin="0,6,0,0" Foreground="{StaticResource TextSecondaryBrush}">
+                  <StackPanel Margin="0,10,0,0">
+                    <Grid Margin="0,0,0,10">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="60" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="60" />
+                        <ColumnDefinition Width="80" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Grid.Column="0" Text="IP" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" />
+                      <TextBox Name="OscIpBox" Grid.Column="1" Height="28" TextChanged="OscAddr_Changed" />
+                      <TextBlock Grid.Column="2" Text="Port" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" Margin="8,0,0,0" />
+                      <TextBox Name="OscPortBox" Grid.Column="3" Height="28" TextChanged="OscAddr_Changed" />
+                    </Grid>
+                    <TextBlock Text="HR Parameter" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                    <TextBox Name="HrParamBox" Height="28" Margin="0,0,0,10" TextChanged="OscAddr_Changed" />
+                    <TextBlock Text="HRPercent Parameter" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                    <TextBox Name="PctParamBox" Height="28" TextChanged="OscAddr_Changed" />
+                  </StackPanel>
+                </Expander>
+              </StackPanel>
+            </GroupBox>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+            <TabItem Header="💬  Chatbox">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="20,0,20,0">
+          <StackPanel Margin="0,16,0,28">
+            <GroupBox Header="Chatbox">
+              <StackPanel>
+                <CheckBox Name="ChatboxCheck" Content="Send to VRChat chatbox" Margin="0,0,0,10" Checked="ChatboxCheck_Changed" Unchecked="ChatboxCheck_Changed" />
+                <CheckBox Name="UnicodeEmojiCheck" Content="Unicode symbols (♥ ♡ ❤ ♪ ▲ ▼)" Margin="0,0,0,10" Checked="UnicodeEmoji_Changed" Unchecked="UnicodeEmoji_Changed" />
+                <CheckBox Name="InvisibleChatboxCheck" Content="Invisible background mode (Premium)" Margin="0,0,0,10" Visibility="Collapsed" Checked="InvisibleChatbox_Changed" Unchecked="InvisibleChatbox_Changed" />
+                <TextBlock Style="{StaticResource HintText}" Text="Chatbox does not require avatar parameters. VRChat must be running with OSC enabled on port 9000 (default)." />
+                <TextBlock Text="TEMPLATE" Style="{StaticResource SectionHeader}" Margin="0,18,0,10" />
+                <TextBox Name="ChatboxTemplate" Height="30" Margin="0,0,0,10" TextChanged="ChatboxTemplate_Changed" />
+                <TextBlock Style="{StaticResource HintText}" Text="{}{icon} {bpm} BPM [{bar}]  |  tokens: {tier} {pronoun} {track} {artist} {app} {hardware}" />
+              </StackPanel>
+            </GroupBox>
+
+            <GroupBox Header="Live preview">
+              <StackPanel>
+                <!-- Its own card, directly under the template: the preview used to be a
+                     sub-block inside the Chatbox card, which buried it mid-scroll. -->
+                <Border Background="#66000000" BorderBrush="{StaticResource AccentDimBrush}" BorderThickness="1" CornerRadius="12" Padding="16,14" MinHeight="76">
+                  <TextBlock Name="ChatboxPreview" FontFamily="Consolas" FontSize="13" LineHeight="20" Foreground="#FFDCE0F5" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </Border>
+                <TextBlock Style="{StaticResource HintText}" Margin="0,10,0,0" Text="Exactly what VRChat receives, updated as you type and on every BPM or track change." />
+              </StackPanel>
+            </GroupBox>
+
+            <GroupBox Header="Rotating statuses">
+              <StackPanel>
+                <CheckBox Name="ExtrasStatusCheck" Content="Enable rotating statuses" Margin="0,0,0,10" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                <TextBox Name="ExtrasStatusesBox" Height="74" Margin="0,0,0,10" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" TextChanged="ExtrasStatuses_Changed" />
+                <TextBlock Style="{StaticResource HintText}" Text="One status per line. Rotates on a timer while the overlay is running." />
+                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                  <CheckBox Name="ExtrasEmojiCheck" Content="Symbols/emojis" Margin="0,0,20,0" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                  <CheckBox Name="ExtrasCyberCheck" Content="Cyberpunk tags" Margin="0,0,20,0" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                  <CheckBox Name="ExtrasStatusIconCheck" Content="Status icon" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                </StackPanel>
+              </StackPanel>
+            </GroupBox>
+
+            <GroupBox Header="Chatbox Pronoun">
+              <StackPanel>
+                <TextBlock Style="{StaticResource HintText}" Text="Used as {pronoun} in your chatbox template — e.g. 'His HR: {bpm} BPM'" />
+                <TextBlock Text="LABEL" Style="{StaticResource SectionHeader}" Margin="0,18,0,10" />
+                <ComboBox Name="PronounBox" Height="28" Margin="0,0,0,10" SelectionChanged="Pronoun_Changed">
+                  <ComboBoxItem Content="My" />
+                  <ComboBoxItem Content="His" />
+                  <ComboBoxItem Content="Her" />
+                  <ComboBoxItem Content="Their" />
+                  <ComboBoxItem Content="Our" />
+                  <ComboBoxItem Content="Xe/Xem" />
+                  <ComboBoxItem Content="Ze/Hir" />
+                  <ComboBoxItem Content="Ey/Em" />
+                  <ComboBoxItem Content="Ve/Ver" />
+                  <ComboBoxItem Content="Per/Per" />
+                  <ComboBoxItem Content="It/Its" />
+                  <ComboBoxItem Content="Fae/Faer" />
+                  <ComboBoxItem Content="Ae/Aer" />
+                  <ComboBoxItem Content="One's" />
+                </ComboBox>
+                <TextBlock Style="{StaticResource HintText}" Text="Use {pronoun} in your chatbox template" />
+              </StackPanel>
+            </GroupBox>
+</StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="✨  Extras">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="20,0,20,0">
+          <StackPanel Margin="0,16,0,28">
+<GroupBox Header="Heartix Extras">
+              <StackPanel>
+                <CheckBox Name="ExtrasRichCheck" Content="Use Heartix chatbox layout (statuses, music, time, weather, lyrics)" Margin="0,0,0,10" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                <Button Name="ExtrasPriorityBtn" Content="Segment priorities..." HorizontalAlignment="Left" Margin="0,0,0,10" Click="ExtrasPriority_Click" />
+                <TextBlock Style="{StaticResource HintText}" Text="Choose line order; top is shown first and kept longest." />
+
+                <TextBlock Text="MUSIC" Style="{StaticResource SectionHeader}" />
+                <CheckBox Name="ExtrasNowPlayingCheck" Content="Include now playing (Windows media)" Margin="0,0,0,10" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                <CheckBox Name="ExtrasNowPlayingAppCheck" Content="Show the active app (Spotify, Chrome, ...)" Margin="0,0,0,10" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                <CheckBox Name="ExtrasMusicProgressCheck" Content="Include music progress line" Margin="0,0,0,10" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                <CheckBox Name="ExtrasCleanTitleCheck" Content="Clean up track titles" Margin="0,0,0,10" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+
+                <Grid Margin="0,0,0,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="90" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="54" />
+                    <ColumnDefinition Width="40" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="0" Text="Bar style" Style="{StaticResource FieldLabel}" />
+                  <ComboBox Name="ExtrasMusicBarStyleBox" Grid.Column="1" Height="26" SelectionChanged="MusicBarStyle_Changed">
+                    <ComboBoxItem Content="Blocks" Tag="Blocks" />
+                    <ComboBoxItem Content="Classic" Tag="Classic" />
+                    <ComboBoxItem Content="Dots" Tag="Dots" />
+                    <ComboBoxItem Content="Bars" Tag="Bars" />
+                    <ComboBoxItem Content="Line" Tag="Line" />
+                    <ComboBoxItem Content="Hearts" Tag="Hearts" />
+                    <ComboBoxItem Content="Arrows" Tag="Arrows" />
+                    <ComboBoxItem Content="Custom" Tag="Custom" />
+                  </ComboBox>
+                  <TextBox Name="ExtrasMusicBarWidthBox" Grid.Column="2" Height="26" Margin="0,0,0,10" TextChanged="MusicBarText_Changed" ToolTip="Bar width in characters (4-24)" />
+                  <TextBlock Grid.Column="3" Text="chars" VerticalAlignment="Center" Margin="4,0,0,0" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" />
+                </Grid>
+
+                <Grid Margin="0,0,0,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="90" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="0" Text="Custom fill/empty" Style="{StaticResource FieldLabel}" />
+                  <TextBox Name="ExtrasMusicFillBox" Grid.Column="1" Height="26" TextChanged="MusicBarText_Changed" ToolTip="Single character used for filled part (Custom style)" />
+                  <TextBox Name="ExtrasMusicEmptyBox" Grid.Column="3" Height="26" TextChanged="MusicBarText_Changed" ToolTip="Single character used for empty part (Custom style)" />
+                </Grid>
+
+                <CheckBox Name="ExtrasMusicTimeCheck" Content="Show track position / duration" Margin="0,0,0,10" Checked="MusicBarTime_Changed" Unchecked="MusicBarTime_Changed" />
+                <CheckBox Name="ExtrasLyricsCheck" Content="Include synced lyrics (LRCLIB)" Margin="0,0,0,10" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                <TextBlock Name="ExtrasLyricsLbl" Style="{StaticResource HintText}" Text="Lyrics: off" />
+
+                <TextBlock Text="TIME, WEATHER, LOCATION" Style="{StaticResource SectionHeader}" />
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                  <CheckBox Name="ExtrasTimeCheck" Content="Time" Margin="0,0,20,0" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                  <CheckBox Name="ExtrasWeatherCheck" Content="Weather" Margin="0,0,20,0" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                  <CheckBox Name="ExtrasTownCheck" Content="Town" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                </StackPanel>
+                <TextBlock Name="ExtrasWeatherLbl" Style="{StaticResource HintText}" Text="Weather: off" />
+
+                <Grid Margin="0,0,0,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="70" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="60" />
+                    <ColumnDefinition Width="70" />
+                  </Grid.ColumnDefinitions>
+                  <CheckBox Name="ExtrasManualLocCheck" Grid.Column="0" Content="ZIP" VerticalAlignment="Center" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                  <TextBox Name="ExtrasZipBox" Grid.Column="1" Height="28" TextChanged="ExtrasText_Changed" />
+                  <TextBlock Grid.Column="2" Text="State" VerticalAlignment="Center" Margin="8,0,0,0" Foreground="{StaticResource TextSecondaryBrush}" />
+                  <TextBox Name="ExtrasStateBox" Grid.Column="3" Height="28" TextChanged="ExtrasText_Changed" />
+                </Grid>
+                <TextBlock Style="{StaticResource HintText}" Text="Leave ZIP empty to use IP-based location." />
+
+                <TextBlock Text="HEART RATE" Style="{StaticResource SectionHeader}" />
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                  <CheckBox Name="ExtrasTrendCheck" Content="Trend arrow" Margin="0,0,20,0" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                  <CheckBox Name="ExtrasAvgCheck" Content="Average BPM" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                </StackPanel>
+
+                <Expander Header="Hardware specs" Margin="0,6,0,0" Foreground="{StaticResource TextSecondaryBrush}">
+                  <Border Background="#FF0d0d1a" Padding="10,10,10,6" Margin="0,8,0,0" CornerRadius="6">
+                    <StackPanel>
+                      <CheckBox Name="ExtrasHardwareCheck" Content="Show PC hardware specs" Margin="0,0,0,8" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                      <WrapPanel Margin="0,0,0,4">
+                        <CheckBox Name="ExtrasHwCpuUsageCheck" Content="CPU %" Margin="0,0,18,8" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                        <CheckBox Name="ExtrasHwCpuTempCheck" Content="CPU temp" Margin="0,0,18,8" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                        <CheckBox Name="ExtrasHwGpuUsageCheck" Content="GPU %" Margin="0,0,18,8" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                        <CheckBox Name="ExtrasHwGpuTempCheck" Content="GPU temp" Margin="0,0,18,8" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                        <CheckBox Name="ExtrasHwGpuPowerCheck" Content="GPU watts" Margin="0,0,18,8" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                        <CheckBox Name="ExtrasHwRamCheck" Content="RAM" Margin="0,0,18,8" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                        <CheckBox Name="ExtrasHwVramCheck" Content="VRAM" Margin="0,0,18,8" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                        <CheckBox Name="ExtrasHwTotalsCheck" Content="Used / total" Margin="0,0,18,8" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                        <CheckBox Name="ExtrasHwCpuNameCheck" Content="CPU name" Margin="0,0,18,8" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                        <CheckBox Name="ExtrasHwGpuNameCheck" Content="GPU name" Margin="0,0,18,8" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                        <CheckBox Name="ExtrasHwBothUnitsCheck" Content="Both temp units" Margin="0,0,18,8" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                        <CheckBox Name="ExtrasHwWholeCheck" Content="Whole numbers" Margin="0,0,18,8" Checked="Extras_Changed" Unchecked="Extras_Changed" />
+                      </WrapPanel>
+                      <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="52" />
+                          <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                          <RowDefinition Height="Auto" />
+                          <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="CPU name" Style="{StaticResource FieldLabel}" />
+                        <TextBox Grid.Row="0" Grid.Column="1" Name="ExtrasHwCpuNameBox" Height="26" Margin="0,0,0,10" TextChanged="ExtrasText_Changed" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="GPU name" Style="{StaticResource FieldLabel}" />
+                        <TextBox Grid.Row="1" Grid.Column="1" Name="ExtrasHwGpuNameBox" Height="26" TextChanged="ExtrasText_Changed" />
+                      </Grid>
+                      <TextBlock Style="{StaticResource HintText}" Text="Leave names empty to use the detected model. CPU temp may require running this app as administrator." />
+                      <TextBlock Name="ExtrasHardwareLbl" Style="{StaticResource HintText}" Text="Hardware: off" />
+                    </StackPanel>
+                  </Border>
+                </Expander>
+              </StackPanel>
+            </GroupBox>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <TabItem Header="🥽  VR">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="20,0,20,0">
+          <StackPanel Margin="0,16,0,28">
+<GroupBox Header="SteamVR Wrist Overlay (Apple Watch style)">
+              <StackPanel>
+                <CheckBox Name="SteamVrCheck" Content="Enable wrist overlay (start SteamVR first)" Margin="0,0,0,10" Checked="SteamVrCheck_Changed" Unchecked="SteamVrCheck_Changed" />
+                <CheckBox Name="VrRaiseToViewCheck" Content="Raise to view (show info panel when wrist raised)" Margin="0,0,0,10" Checked="VrRaiseToView_Changed" Unchecked="VrRaiseToView_Changed" />
+
+                <TextBlock Text="HAND" Style="{StaticResource SectionHeader}" />
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                  <RadioButton Name="VrLeftHand" Content="Left hand" GroupName="VrHand" Margin="0,0,20,0" Checked="VrHand_Changed" />
+                  <RadioButton Name="VrRightHand" Content="Right hand" GroupName="VrHand" Checked="VrHand_Changed" />
+                </StackPanel>
+
+                <TextBlock Text="WATCH SIZE" Style="{StaticResource SectionHeader}" />
+                <Grid Margin="0,0,0,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="40" />
+                  </Grid.ColumnDefinitions>
+                  <Slider Name="VrSizeSlider" Grid.Column="0" Minimum="0.04" Maximum="0.16" SmallChange="0.01" VerticalAlignment="Center" ValueChanged="VrSize_Changed" />
+                  <TextBlock Name="VrSizeLbl" Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}" FontSize="11" />
+                </Grid>
+
+                <TextBlock Text="ROLL" Style="{StaticResource SectionHeader}" />
+                <Grid Margin="0,0,0,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="42" />
+                    <ColumnDefinition Width="56" />
+                  </Grid.ColumnDefinitions>
+                  <Slider Name="VrRotSlider" Grid.Column="0" Minimum="-180" Maximum="180" SmallChange="5" TickFrequency="15" VerticalAlignment="Center" ValueChanged="VrRotation_Changed" />
+                  <TextBlock Name="VrRotLbl" Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}" FontSize="11" />
+                  <Button Grid.Column="2" Content="Reset" Margin="6,0,0,0" Height="22" Padding="0" FontSize="10" Click="VrResetRot_Click" />
+                </Grid>
+
+                <TextBlock Text="PITCH (TILT)" Style="{StaticResource SectionHeader}" />
+                <Grid Margin="0,0,0,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="42" />
+                    <ColumnDefinition Width="56" />
+                  </Grid.ColumnDefinitions>
+                  <Slider Name="VrPitchSlider" Grid.Column="0" Minimum="-180" Maximum="180" SmallChange="5" TickFrequency="15" VerticalAlignment="Center" ValueChanged="VrPitch_Changed" />
+                  <TextBlock Name="VrPitchLbl" Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}" FontSize="11" />
+                  <Button Grid.Column="2" Content="Reset" Margin="6,0,0,0" Height="22" Padding="0" FontSize="10" Click="VrResetPitch_Click" />
+                </Grid>
+
+                <TextBlock Text="YAW (TURN)" Style="{StaticResource SectionHeader}" />
+                <Grid Margin="0,0,0,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="42" />
+                    <ColumnDefinition Width="56" />
+                  </Grid.ColumnDefinitions>
+                  <Slider Name="VrYawSlider" Grid.Column="0" Minimum="-180" Maximum="180" SmallChange="5" TickFrequency="15" VerticalAlignment="Center" ValueChanged="VrYaw_Changed" />
+                  <TextBlock Name="VrYawLbl" Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}" FontSize="11" />
+                  <Button Grid.Column="2" Content="Reset" Margin="6,0,0,0" Height="22" Padding="0" FontSize="10" Click="VrResetYaw_Click" />
+                </Grid>
+
+                <TextBlock Text="POSITION" Style="{StaticResource SectionHeader}" />
+                <Grid Margin="0,0,0,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                  </Grid.RowDefinitions>
+                  <Button Grid.Row="0" Grid.Column="0" Content="Left" Tag="x:-1" Click="VrNudge_Click" />
+                  <Button Grid.Row="0" Grid.Column="2" Content="Right" Tag="x:1" Click="VrNudge_Click" />
+                  <Button Grid.Row="1" Grid.Column="0" Content="Up" Tag="y:1" Margin="0,8,0,0" Click="VrNudge_Click" />
+                  <Button Grid.Row="1" Grid.Column="2" Content="Down" Tag="y:-1" Margin="0,8,0,0" Click="VrNudge_Click" />
+                  <Button Grid.Row="2" Grid.Column="0" Content="Forward" Tag="z:1" Margin="0,8,0,0" Click="VrNudge_Click" />
+                  <Button Grid.Row="2" Grid.Column="2" Content="Back" Tag="z:-1" Margin="0,8,0,0" Click="VrNudge_Click" />
+                  <Button Grid.Row="3" Grid.ColumnSpan="3" Content="Reset position" Margin="0,8,0,0" Click="VrResetPos_Click" />
+                </Grid>
+                <TextBlock Style="{StaticResource HintText}" Text="1 cm per click. Applies to the watch and the info panel." />
+              </StackPanel>
+            </GroupBox>
+
+<GroupBox Header="VR Device Stats (SteamVR)">
+              <StackPanel>
+                <CheckBox Name="VrStatsCheck" Content="Enable VR device statistics (battery, charging, connection)" Margin="0,0,0,10" Checked="VrStats_Changed" Unchecked="VrStats_Changed" />
+                <CheckBox Name="VrStatsChatboxCheck" Content="Show selected device batteries in chatbox" Margin="0,0,0,10" Checked="VrStats_Changed" Unchecked="VrStats_Changed" />
+                <CheckBox Name="VrStatsOscCheck" Content="Output battery to OSC" Margin="0,0,0,10" Checked="VrStats_Changed" Unchecked="VrStats_Changed" />
+                <CheckBox Name="VrStatsOscPercentCheck" Content="Send OSC battery as 0-100 integer" Margin="0,0,0,10" Checked="VrStats_Changed" Unchecked="VrStats_Changed" />
+                <CheckBox Name="VrStatsChargingCheck" Content="Show charging symbol" Margin="0,0,0,10" Checked="VrStats_Changed" Unchecked="VrStats_Changed" />
+                <CheckBox Name="VrStatsChargingOscCheck" Content="Output charging state to OSC" Margin="0,0,0,10" Checked="VrStats_Changed" Unchecked="VrStats_Changed" />
+
+                <Grid Margin="0,0,0,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="110" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Grid.Column="0" Text="Charging param" Style="{StaticResource FieldLabel}" />
+                  <TextBox Name="VrChargingParamBox" Grid.Column="1" Height="26" TextChanged="VrStatsText_Changed" />
+                </Grid>
+
+                <Expander Header="Device names, OSC params and per-device toggles" Margin="0,0,0,10" Foreground="{StaticResource TextSecondaryBrush}">
+                  <StackPanel Name="VrStatsRowsPanel" Margin="0,8,0,0" />
+                </Expander>
+
+                <TextBlock Style="{StaticResource HintText}" Text="Battery is read from SteamVR. Custom names are used in the chatbox and overlay. Chatbox and Overlay select where each device is shown; OSC controls which battery values are sent." />
+
+                <Border Background="#FF0d0d1a" CornerRadius="6" Padding="10,8">
+                  <StackPanel>
+                    <TextBlock Name="VrStatsStatusLbl" Text="VR devices: SteamVR not detected" Style="{StaticResource HintText}" Margin="0,0,0,4" />
+                    <ListBox Name="VrStatsListBox" Height="76" FontFamily="Consolas" FontSize="11" Background="Transparent" BorderThickness="0" Foreground="#FF88aacc" />
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </GroupBox>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- Hidden on purpose: HR sharing is being rebuilt. Logic stays wired so
+           restoring it is a one-attribute change. -->
+      <TabItem Name="SharingTab" Header="🤝  Sharing" Visibility="Collapsed">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="20,0,20,0">
+          <StackPanel Margin="0,16,0,28">
+<GroupBox Header="Friend HR Sharing" Visibility="Collapsed">
+              <StackPanel>
+                <CheckBox Name="ShareCheck" Content="Broadcast my heart rate" Margin="0,0,0,10" Checked="ShareCheck_Changed" Unchecked="ShareCheck_Changed" />
+                <TextBlock Style="{StaticResource HintText}" Text="Shares your Room Code and heart rate through the app's own relay — no account needed." />
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Grid.Column="0">
+                    <TextBlock Text="ROOM CODE" Style="{StaticResource SectionHeader}" Margin="0,18,0,10" />
+                    <TextBlock Name="RoomCodeLbl" FontFamily="Consolas" FontSize="26" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Content="New Code" VerticalAlignment="Bottom" Click="NewCode_Click" />
+                </Grid>
+              </StackPanel>
+            </GroupBox>
+
+
+          
+          <TextBlock Text="Watch your partner's heart rate" FontSize="16" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" />
+          <TextBlock Text="Ask your partner for their Room Code. No accounts or port forwarding needed." HorizontalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,6,0,20" TextWrapping="Wrap" TextAlignment="Center" />
+
+          <GroupBox Header="Room Code">
+            <StackPanel>
+              <TextBox Name="ViewerCodeBox" Height="54" FontFamily="Consolas" FontSize="26" FontWeight="Bold" TextAlignment="Center" MaxLength="6" CharacterCasing="Upper" Foreground="{StaticResource AccentBrush}" Background="#FF080010" Margin="0,0,0,10" TextChanged="ViewerCode_Changed" />
+              <TextBlock Text="6 characters — given to you by your partner" Style="{StaticResource HintText}" HorizontalAlignment="Center" Margin="0,0,0,0" />
+            </StackPanel>
+          </GroupBox>
+
+          <GroupBox Header="Partner HR in VRChat (Couples OSC)">
+            <StackPanel>
+              <TextBlock Style="{StaticResource HintText}" Text="Send your partner's live BPM to your VRChat avatar so both HRs show at once." />
+              <CheckBox Name="FriendHrOscCheck" Content="Enable partner HR on my avatar" Margin="0,0,0,10" Checked="FriendHrOsc_Changed" Unchecked="FriendHrOsc_Changed" />
+              <TextBlock Text="PARTNER HR PARAMETER" Style="{StaticResource SectionHeader}" Margin="0,18,0,10" />
+              <TextBox Name="FriendHrParamBox" Height="28" Margin="0,0,0,10" TextChanged="FriendHrParam_Changed" />
+              <TextBlock Style="{StaticResource HintText}" Text="e.g. /avatar/parameters/HerHR  or  /avatar/parameters/HisHR" Margin="0,0,0,0" />
+            </StackPanel>
+          </GroupBox>
+
+          <Button Content="💑   CONNECT &amp; WATCH" Height="44" FontSize="14" FontWeight="Bold" Margin="0,12,0,16" Click="Watch_Click" />
+
+          <GroupBox Header="Group Watch — Horror Game Mode">
+            <StackPanel>
+              <TextBlock Style="{StaticResource HintText}" Text="Watch up to 5 friends at once. Enter each room code on its own line. All HRs show in your VR wrist panel." />
+              <TextBlock Text="FRIEND ROOM CODES (one per line)" Style="{StaticResource SectionHeader}" Margin="0,18,0,10" />
+              <TextBox Name="GroupCodesBox" Height="90" AcceptsReturn="True" FontFamily="Consolas" FontSize="13" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10" TextChanged="GroupCodes_Changed" />
+              <Button Content="👻  WATCH GROUP" Height="38" FontSize="13" FontWeight="Bold" Margin="0,6,0,0" Click="WatchGroup_Click" />
+            </StackPanel>
+          </GroupBox>
+        
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      
+
+      
+
+      <!-- =============================== SETTINGS =============================== -->
+      <TabItem Header="⚙  Settings">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,0,20,0">
+          <StackPanel Margin="0,16,0,28">
+
+            <GroupBox Header="License">
+              <StackPanel>
+                <Grid Margin="0,0,0,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBox Name="LicenseKeyBox" Grid.Column="0" Height="30" FontFamily="Consolas" TextChanged="LicenseKey_Changed" />
+                  <Button Grid.Column="1" Content="Activate" Width="80" Margin="6,0,0,0" Click="LicenseActivate_Click" />
+                </Grid>
+                <Border Name="LicenseBadge" CornerRadius="6" Padding="10,6" Margin="0,0,0,10" Background="#FF0d0d1a">
+                  <StackPanel Orientation="Horizontal">
+                    <Ellipse Name="LicenseDot" Width="8" Height="8" Fill="#FF333344" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Name="LicenseLbl" Text="Enter your license key above" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Border>
+                <TextBlock Name="FreeTimeLbl" Margin="0,0,0,10" FontFamily="Consolas" FontSize="11" Foreground="#FFffaa33" Visibility="Collapsed" />
+                <CheckBox Name="DevTagCheck" Content="Show DEVELOPER tag in overlay + chatbox" Margin="0,0,0,10" Visibility="Collapsed" Checked="DevTag_Changed" Unchecked="DevTag_Changed" />
+                <TextBlock Style="{StaticResource HintText}" Text="Get a key: join our Discord and use /mykey" />
+              </StackPanel>
+            </GroupBox>
+
+            <GroupBox Header="BPM Thresholds">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                  <TextBlock Text="HIGH BPM" Style="{StaticResource SectionHeader}" Margin="0,18,0,10" />
+                  <TextBox Name="BpmHighBox" Height="28" TextChanged="BpmThresh_Changed" />
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                  <TextBlock Text="MED BPM" Style="{StaticResource SectionHeader}" Margin="0,18,0,10" />
+                  <TextBox Name="BpmMedBox" Height="28" TextChanged="BpmThresh_Changed" />
+                </StackPanel>
+              </Grid>
+            </GroupBox>
+
+            
+
+            <GroupBox Header="Overlay">
+              <StackPanel>
+                <TextBlock Text="OPACITY" Style="{StaticResource SectionHeader}" Margin="0,18,0,10" />
+                <Grid Margin="0,0,0,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="40" />
+                  </Grid.ColumnDefinitions>
+                  <Slider Name="OpacitySlider" Grid.Column="0" Minimum="0.3" Maximum="1.0" SmallChange="0.05" LargeChange="0.1" VerticalAlignment="Center" ValueChanged="Opacity_Changed" />
+                  <TextBlock Name="OpacityLbl" Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="{StaticResource AccentBrush}" FontSize="12" />
+                </Grid>
+                <CheckBox Name="ShakeCheck" Content="Screen shake on high BPM" Margin="0,0,0,10" Checked="ShakeCheck_Changed" Unchecked="ShakeCheck_Changed" />
+                <CheckBox Name="SoundCheck" Content="Heartbeat sound effect" Checked="SoundCheck_Changed" Unchecked="SoundCheck_Changed" />
+              </StackPanel>
+            </GroupBox>
+
+            <GroupBox Header="Window">
+              <StackPanel>
+                <CheckBox Name="TrayHideCheck" Content="Hide to the tray when I close the window" Margin="0,0,0,10" Checked="TrayHideCheck_Changed" Unchecked="TrayHideCheck_Changed" />
+                <TextBlock Style="{StaticResource HintText}" Text="Off = closing the window quits HRM Monitor completely." />
+              </StackPanel>
+            </GroupBox>
+
+            <GroupBox Header="Discord Rich Presence">
+              <StackPanel>
+                <CheckBox Name="DiscordPresenceCheck" Content="Show live BPM and track on my Discord profile" Margin="0,0,0,10" Checked="DiscordPresence_Changed" Unchecked="DiscordPresence_Changed" />
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                  <Button Name="DiscordConnectBtn" Content="Connect" Width="96" Margin="0,0,8,0" Click="DiscordConnect_Click" />
+                  <Button Name="DiscordRetryBtn" Content="Retry" Width="96" Click="DiscordRetry_Click" />
+                </StackPanel>
+                <TextBlock Text="DETAILS LINE" Style="{StaticResource SectionHeader}" Margin="0,14,0,6" />
+                <TextBox Name="DiscordDetailsBox" Height="28" FontFamily="Consolas" TextChanged="DiscordText_Changed" />
+                <TextBlock Text="STATE LINE" Style="{StaticResource SectionHeader}" Margin="0,10,0,6" />
+                <TextBox Name="DiscordStateBox" Height="28" FontFamily="Consolas" TextChanged="DiscordText_Changed" />
+                <CheckBox Name="DiscordElapsedCheck" Content="Show elapsed time" Margin="0,10,0,0" Checked="DiscordElapsed_Changed" Unchecked="DiscordElapsed_Changed" />
+                <TextBlock Text="ACTIVITY TYPE" Style="{StaticResource SectionHeader}" Margin="0,14,0,6" />
+                <ComboBox Name="DiscordTypeBox" Height="28" SelectionChanged="DiscordType_Changed">
+                  <ComboBoxItem Content="Competing — beats other apps (default)" Tag="5" />
+                  <ComboBoxItem Content="Playing" Tag="0" />
+                  <ComboBoxItem Content="Watching" Tag="3" />
+                  <ComboBoxItem Content="Listening" Tag="2" />
+                </ComboBox>
+                <TextBlock Style="{StaticResource HintText}" Text="Discord shows the highest-priority activity: competing &gt; streaming &gt; playing &gt; listening/watching. Competing keeps this presence on top of games, Spotify and other Rich Presence apps." TextWrapping="Wrap" />
+                <TextBlock Style="{StaticResource HintText}" Text="Placeholders: {bpm} {tier} {heartrate} {heart} {track} {artist} {app} {nowplaying} {version} {time} {elapsed}. Clear a line to hide it." TextWrapping="Wrap" />
+                <TextBlock Style="{StaticResource HintText}" Text="No setup needed: the application ID is resolved automatically. The desktop Discord app must be running." TextWrapping="Wrap" />
+                <TextBlock Name="DiscordStatusLbl" Text="Discord: off" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource TextDimBrush}" Margin="0,8,0,0" TextWrapping="Wrap" />
+              </StackPanel>
+            </GroupBox>
+
+            <GroupBox Header="Status">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                  <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <Ellipse Name="StatusHrDot" Width="8" Height="8" Fill="#FF333344" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Name="StatusHrLbl" Text="Heart: disconnected" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <Ellipse Name="StatusOscDot" Width="8" Height="8" Fill="#FF333344" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Name="StatusOscLbl" Text="OSC: off" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal">
+                    <Ellipse Name="StatusChatboxDot" Width="8" Height="8" Fill="#FF333344" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Name="StatusChatboxLbl" Text="Chatbox: off" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                  <StackPanel Orientation="Horizontal" Margin="0,0,0,8" Visibility="Collapsed">
+                    <Ellipse Name="StatusSharingDot" Width="8" Height="8" Fill="#FF333344" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Name="StatusSharingLbl" Text="Sharing: off" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <Ellipse Name="StatusSpotifyDot" Width="8" Height="8" Fill="#FF333344" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Name="StatusSpotifyLbl" Text="Spotify: off" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal">
+                    <Ellipse Name="StatusLicenseDot" Width="8" Height="8" Fill="#FF333344" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Name="StatusLicenseLbl" Text="License: free" FontFamily="Consolas" FontSize="11" Foreground="{StaticResource TextDimBrush}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </StackPanel>
+              </Grid>
+            </GroupBox>
+
+            <GroupBox Header="About">
+              <StackPanel>
+                <TextBlock Name="AboutVersionLbl" Text="HRM Monitor" Foreground="{StaticResource AccentBrush}" FontWeight="Bold" Margin="0,0,0,10" />
+                <TextBlock Text="Made by CRIMSON" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,2" />
+                <TextBlock Text="Discord: crimsondreamz" Foreground="{StaticResource TextSecondaryBrush}" />
+              </StackPanel>
+            </GroupBox>
+
+            <GroupBox Name="CustomizeGroup" Header="Appearance">
+              <StackPanel>
+                <TextBlock Text="ACCENT" Style="{StaticResource SectionHeader}" Margin="0,18,0,10" />
+                <WrapPanel Name="AccentSwatches" Margin="0,0,0,4" />
+                <TextBlock Name="AccentPreview" Margin="0,8,0,0" FontFamily="Consolas" FontSize="11" Text="♥  72 bpm   ·   ● connected" />
+                <TextBlock Text="THEME" Style="{StaticResource SectionHeader}" Margin="0,18,0,10" />
+                <UniformGrid Name="ThemeRow" Columns="3">
+                  <RadioButton Name="ThemeDark" Content="Dark" GroupName="Theme" Checked="Theme_Changed" />
+                  <RadioButton Name="ThemeDarker" Content="Darker" GroupName="Theme" Checked="Theme_Changed" />
+                  <RadioButton Name="ThemeOled" Content="OLED" GroupName="Theme" Checked="Theme_Changed" />
+                </UniformGrid>
+                <TextBlock Text="INTERFACE SCALE" Style="{StaticResource SectionHeader}" Margin="0,18,0,10" />
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <Slider Name="UiScaleSlider" Minimum="85" Maximum="125" Value="100" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="UiScale_Changed" VerticalAlignment="Center" />
+                  <TextBlock Name="UiScaleValue" Grid.Column="1" Text="100%" FontFamily="Consolas" FontSize="11" Margin="12,0,0,0" VerticalAlignment="Center" />
+                </Grid>
+
+                <TextBlock Text="GLASS OPACITY  (0 = fully clear)" Style="{StaticResource SectionHeader}" Margin="0,18,0,10" />
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <Slider Name="GlassOpacitySlider" Minimum="0" Maximum="100" Value="65" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="GlassOpacity_Changed" VerticalAlignment="Center" />
+                  <TextBlock Name="GlassOpacityValue" Grid.Column="1" Text="65%" FontFamily="Consolas" FontSize="11" Margin="12,0,0,0" VerticalAlignment="Center" />
+                </Grid>
+
+                <TextBlock Text="FONT" Style="{StaticResource SectionHeader}" Margin="0,18,0,10" />
+                <ComboBox Name="FontBox" Height="34" SelectionChanged="Font_Changed">
+                  <ComboBoxItem Content="Quicksand" />
+                  <ComboBoxItem Content="Segoe UI Variable Display" />
+                  <ComboBoxItem Content="Century Gothic" />
+                  <ComboBoxItem Content="Trebuchet MS" />
+                  <ComboBoxItem Content="Candara" />
+                  <ComboBoxItem Content="Bahnschrift" />
+                  <ComboBoxItem Content="Segoe UI" />
+                  <ComboBoxItem Content="Consolas" />
+                </ComboBox>
+              </StackPanel>
+            </GroupBox>
+
+          
+            <TextBlock Text="LEGACY" Style="{StaticResource SectionHeader}" Margin="0,18,0,10" />
+
+            <GroupBox Header="Discord application ID (manual override)">
+              <StackPanel>
+                <CheckBox Name="DiscordManualIdCheck" Content="Use a manual application ID" Margin="0,0,0,10" Checked="DiscordManualId_Changed" Unchecked="DiscordManualId_Changed" />
+                <TextBlock Style="{StaticResource HintText}" Text="Only needed when automatic resolution fails. Create an app at discord.com/developers/applications and paste its Application ID below; it is used only while this toggle is on." TextWrapping="Wrap" />
+                <TextBox Name="DiscordClientIdBox" Height="28" Margin="0,0,0,10" IsEnabled="False" TextChanged="DiscordClientId_Changed" />
+              </StackPanel>
+            </GroupBox>
+
+            <GroupBox Header="Superseded">
+              <StackPanel>
+                <TextBlock Style="{StaticResource HintText}" Text="Older surfaces kept working so nobody loses a setting they still rely on. Everything here has a newer equivalent elsewhere in the app." />
+                <TextBlock Style="{StaticResource HintText}" Text="Spotify: superseded by “Include now playing (Windows media)” under Extras → Music, which needs no API keys." />
+              </StackPanel>
+            </GroupBox>
+
+<Expander Header="🎵  Spotify Now Playing" Margin="0,6,0,0" Foreground="{StaticResource TextSecondaryBrush}">
+              <Border Background="#FF0d0d1a" Padding="10,10,10,6" Margin="0,8,0,0" CornerRadius="6">
+                <StackPanel>
+                  <CheckBox Name="SpotifyCheck" Content="Enable Spotify integration" Margin="0,0,0,10" Checked="SpotifyCheck_Changed" Unchecked="SpotifyCheck_Changed" />
+                  <TextBlock Text="Client ID" Style="{StaticResource SectionHeader}" Margin="0,18,0,10" />
+                  <TextBox Name="SpClientId" Height="28" Margin="0,0,0,10" TextChanged="SpotifyText_Changed" />
+                  <TextBlock Text="Client Secret" Style="{StaticResource SectionHeader}" Margin="0,18,0,10" />
+                  <PasswordBox Name="SpClientSecret" Height="28" Margin="0,0,0,10" PasswordChanged="SpotifySecret_Changed" />
+                  <TextBlock Text="Redirect URI" Style="{StaticResource SectionHeader}" Margin="0,18,0,10" />
+                  <TextBox Name="SpRedirectUri" Height="28" Margin="0,0,0,10" TextChanged="SpotifyText_Changed" />
+                  <Button Content="Authorize Spotify" Margin="0,6,0,0" HorizontalAlignment="Left" Click="SpotifyAuth_Click" />
+                </StackPanel>
+              </Border>
+            </Expander>
+          
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- ================================= HELP ================================= -->
+      <TabItem Header="❓  Help">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="20,0,20,0">
+          <StackPanel Margin="0,16,0,28">
+
+            <GroupBox Header="Quick Start">
+              <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TextPrimaryBrush}" LineHeight="20">
+                <Run FontWeight="Bold" Foreground="{StaticResource AccentBrush}">1. Connect your heart rate monitor</Run>
+                <LineBreak />
+                <Run>Pair your Bluetooth heart-rate monitor (or start HeartCast on your iPhone) before clicking START OVERLAY.</Run>
+                <LineBreak />
+                <LineBreak />
+                <Run FontWeight="Bold" Foreground="{StaticResource AccentBrush}">2. Enable OSC in VRChat</Run>
+                <LineBreak />
+                <Run>In VRChat: Action Menu → Options → OSC → Enable. This lets HRM Monitor talk to your avatar and chatbox.</Run>
+                <LineBreak />
+                <LineBreak />
+                <Run FontWeight="Bold" Foreground="{StaticResource AccentBrush}">3. Click START OVERLAY</Run>
+                <LineBreak />
+                <Run>The floating overlay appears. The dot in the top-right turns green when the Bluetooth monitor connects.</Run>
+              </TextBlock>
+            </GroupBox>
+
+            <GroupBox Header="Chatbox Template Tokens">
+              <StackPanel>
+                <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TextPrimaryBrush}" LineHeight="22" FontFamily="Consolas" FontSize="11" Margin="0,0,0,8">
+                  <Run Foreground="{StaticResource AccentBrush}">{bpm}</Run>
+                  <Run>— Live heart rate number</Run>
+                  <LineBreak />
+                  <Run Foreground="{StaticResource AccentBrush}">{bar}</Run>
+                  <Run>— Progress bar (=====-----)</Run>
+                  <LineBreak />
+                  <Run Foreground="{StaticResource AccentBrush}">{tier}</Run>
+                  <Run>— LOW / MED / HIGH</Run>
+                  <LineBreak />
+                  <Run Foreground="{StaticResource AccentBrush}">{icon}</Run>
+                  <Run>— ♡ / ♥~ / ❤!! based on tier</Run>
+                  <LineBreak />
+                  <Run Foreground="{StaticResource AccentBrush}">{pronoun}</Run>
+                  <Run>— His / Her / Their / Our etc.</Run>
+                  <LineBreak />
+                  <Run Foreground="{StaticResource AccentBrush}">{track}</Run>
+                  <Run>— Spotify track name</Run>
+                  <LineBreak />
+                  <Run Foreground="{StaticResource AccentBrush}">{artist}</Run>
+                  <Run>— Spotify artist name</Run>
+                </TextBlock>
+                <Border Background="#FF0d0d1a" CornerRadius="6" Padding="10,8">
+                  <TextBlock FontFamily="Consolas" FontSize="11" Foreground="{StaticResource AccentBrightBrush}" TextWrapping="Wrap" Text="{}{icon} {bpm} BPM  ( {tier} )&#xA;[{bar}]{track}" />
+                </Border>
+              </StackPanel>
+            </GroupBox>
+
+            <GroupBox Header="Friend HR Sharing">
+              <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TextPrimaryBrush}" LineHeight="20">
+                <Run FontWeight="Bold">Host (you):</Run>
+                <Run>Broadcaster tab → tick Broadcast my heart rate → Start Overlay. Share the Room Code.</Run>
+                <LineBreak />
+                <LineBreak />
+                <Run FontWeight="Bold">Viewer (friend):</Run>
+                <Run>Viewer tab → enter the Room Code → Connect and Watch. A floating window shows the host's BPM live.</Run>
+                <LineBreak />
+                <LineBreak />
+                <Run FontWeight="Bold">Couples OSC:</Run>
+                <Run>Viewer tab → enable Partner HR on my avatar → set the parameter name (e.g. /avatar/parameters/HerHR). Your avatar gets both HRs at once.</Run>
+                <LineBreak />
+                <LineBreak />
+                <Run FontWeight="Bold">Group / Horror mode:</Run>
+                <Run>Viewer tab → Group Watch section → enter up to 5 room codes one per line → Watch Group. All friends' HRs appear in your VR wrist panel.</Run>
+              </TextBlock>
+            </GroupBox>
+
+            <GroupBox Header="VR Wrist Overlay (SteamVR)">
+              <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TextPrimaryBrush}" LineHeight="20">
+                <Run>Start SteamVR first, then tick Enable wrist overlay in the Broadcaster tab. The overlay anchors to your chosen hand like an Apple Watch.</Run>
+                <LineBreak />
+                <LineBreak />
+                <Run FontWeight="Bold">Raise to view:</Run>
+                <Run>Lift your wrist like checking a watch — an expanded panel fades in showing BPM, status, and group HRs.</Run>
+                <LineBreak />
+                <LineBreak />
+                <Run FontWeight="Bold">Hand switching:</Run>
+                <Run>Settings → SteamVR section → Left / Right hand radio buttons. Changes instantly.</Run>
+                <LineBreak />
+                <LineBreak />
+                <Run FontWeight="Bold">Watch size:</Run>
+                <Run>Adjust the size slider (4 cm – 16 cm) to match your preference.</Run>
+              </TextBlock>
+            </GroupBox>
+
+            <GroupBox Header="Overlay Tips">
+              <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TextPrimaryBrush}" LineHeight="20">
+                <Run FontWeight="Bold">Drag:</Run>
+                <Run>Left-click and drag the overlay to reposition it anywhere on screen.</Run>
+                <LineBreak />
+                <Run FontWeight="Bold">Always on top:</Run>
+                <Run>Right-click the overlay to toggle always-on-top. Border flashes orange when it is off.</Run>
+                <LineBreak />
+                <Run FontWeight="Bold">Heartbeat sound:</Run>
+                <Run>Settings → Overlay → Heartbeat sound effect checkbox. Volume follows your Windows volume.</Run>
+                <LineBreak />
+                <Run FontWeight="Bold">Screen shake:</Run>
+                <Run>Shakes when BPM hits the HIGH threshold. Disable in Settings → Overlay.</Run>
+              </TextBlock>
+            </GroupBox>
+
+            <GroupBox Header="Spotify Integration">
+              <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TextPrimaryBrush}" LineHeight="20">
+                <Run>1. Create a Spotify app at developer.spotify.com → Dashboard → Create App.</Run>
+                <LineBreak />
+                <Run>2. Set Redirect URI to http://127.0.0.1:8888/callback in the Spotify app settings.</Run>
+                <LineBreak />
+                <Run>3. Copy Client ID and Client Secret into HRM Monitor → Broadcaster → Spotify.</Run>
+                <LineBreak />
+                <Run>4. Click Authorize Spotify — a browser window opens. Log in and approve.</Run>
+                <LineBreak />
+                <Run>5. Add {track} and/or {artist} to your chatbox template to show the current song.</Run>
+                <LineBreak />
+                <Run>Your token is saved — you only need to authorize once per install.</Run>
+              </TextBlock>
+            </GroupBox>
+
+            <GroupBox Header="Safety &amp; Transparency">
+              <StackPanel>
+                <TextBlock TextWrapping="Wrap" Foreground="#FF44cc77" FontWeight="Bold" Text="This software is open source and safe to use." Margin="0,0,0,8" />
+                <TextBlock TextWrapping="Wrap" Foreground="{StaticResource TextPrimaryBrush}" LineHeight="20" Margin="0,0,0,10">
+                  <Run FontWeight="Bold">What it connects to:</Run>
+                  <LineBreak />
+                  <Run Foreground="{StaticResource AccentBrightBrush}">• Bluetooth LE</Run>
+                  <Run>— reads your heart rate directly from your monitor</Run>
+                  <LineBreak />
+                  <Run Foreground="{StaticResource AccentBrightBrush}">• 127.0.0.1:9000</Run>
+                  <Run>— local OSC to VRChat (stays on your PC)</Run>
+                  <LineBreak />
+                  <Run Foreground="{StaticResource AccentBrightBrush}">• railway.app relay</Run>
+                  <Run>— room code + BPM number for friend sharing</Run>
+                  <LineBreak />
+                  <Run Foreground="{StaticResource AccentBrightBrush}">• api.github.com</Run>
+                  <Run>— checks for updates (version string only)</Run>
+                  <LineBreak />
+                  <LineBreak />
+                  <Run FontWeight="Bold">What it does NOT do:</Run>
+                  <LineBreak />
+                  <Run Foreground="{StaticResource AccentBrush}">✗</Run>
+                  <Run>Access your files or documents</Run>
+                  <LineBreak />
+                  <Run Foreground="{StaticResource AccentBrush}">✗</Run>
+                  <Run>Collect or transmit personal data</Run>
+                  <LineBreak />
+                  <Run Foreground="{StaticResource AccentBrush}">✗</Run>
+                  <Run>Install drivers, services, or startup entries</Run>
+                  <LineBreak />
+                  <Run Foreground="{StaticResource AccentBrush}">✗</Run>
+                  <Run>Run in the background unless you launch it</Run>
+                  <LineBreak />
+                  <LineBreak />
+                  <Run FontWeight="Bold">Settings location:</Run> <Run>Windows Registry → HKCU\Software\HRMMonitor\v2</Run><LineBreak /><Run FontWeight="Bold">Source code:</Run> <Run>github.com/twilightknight869/Multi-Purpose-HRM-Monitor-For-VRC (v2 branch)</Run>
+                </TextBlock>
+                <Button Content="View Source Code on GitHub" Margin="0,0,0,10" HorizontalAlignment="Left" Click="ViewSource_Click" />
+                <Button Content="Scan on VirusTotal" HorizontalAlignment="Left" Click="VirusTotal_Click" />
+              </StackPanel>
+            </GroupBox>
+
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+
+    </TabControl>
+    </Grid>
+  </Border>
+</Window>

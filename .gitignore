@@ -1,0 +1,12 @@
+# build artifacts
+publish/
+installer/payload/
+installer/certs/
+bin/
+obj/
+.vs/
+__pycache__/
+
+# local machine state
+*.user
+*.suo
