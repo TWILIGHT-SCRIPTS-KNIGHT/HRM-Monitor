@@ -15,6 +15,9 @@ public sealed class ReleaseInfo
 	public string PageUrl { get; init; } = "";
 
 	public string ZipUrl { get; init; } = "";
+
+	/// <summary>Direct download for the standalone app asset, empty when the release has none.</summary>
+	public string ExeUrl { get; init; } = "";
 }
 
 /// <summary>
@@ -39,7 +42,7 @@ public static class ReleaseCheck
 			try
 			{
 				string url = $"https://api.github.com/repos/{owner}/{repo}/releases/latest";
-				using JsonDocument document = JsonDocument.Parse(await http.GetStringAsync(url, token));
+				using JsonDocument document = JsonDocument.Parse(await http.GetStringAsync(url, token).ConfigureAwait(false));
 				JsonElement root = document.RootElement;
 				string tag = root.TryGetProperty("tag_name", out JsonElement tagElement) ? (tagElement.GetString() ?? "") : "";
 				if (!Version.TryParse(tag.TrimStart('v', 'V'), out Version? parsed))
@@ -56,7 +59,8 @@ public static class ReleaseCheck
 					Version = parsed.ToString(3),
 					Tag = tag,
 					PageUrl = root.TryGetProperty("html_url", out JsonElement page) ? (page.GetString() ?? "") : "",
-					ZipUrl = root.TryGetProperty("zipball_url", out JsonElement zip) ? (zip.GetString() ?? "") : ""
+					ZipUrl = root.TryGetProperty("zipball_url", out JsonElement zip) ? (zip.GetString() ?? "") : "",
+					ExeUrl = FindExeUrl(root, owner, repo, tag)
 				};
 			}
 			catch (OperationCanceledException)
@@ -72,8 +76,24 @@ public static class ReleaseCheck
 		return best;
 	}
 
-	public static bool IsNewer(string latest, string current)
+	private static string FindExeUrl(JsonElement release, string owner, string repo, string tag)
 	{
+		if (release.TryGetProperty("assets", out JsonElement assets) && assets.ValueKind == JsonValueKind.Array)
+		{
+			foreach (JsonElement asset in assets.EnumerateArray())
+			{
+				string name = asset.TryGetProperty("name", out JsonElement assetName) ? (assetName.GetString() ?? "") : "";
+				if (name.Equals("HRMMonitor.exe", StringComparison.OrdinalIgnoreCase)
+					&& asset.TryGetProperty("browser_download_url", out JsonElement url))
+				{
+					return url.GetString() ?? "";
+				}
+			}
+		}
+		return $"https://github.com/{owner}/{repo}/releases/download/{tag}/HRMMonitor.exe";
+	}
+
+	public static bool IsNewer(string latest, string current)	{
 		return Version.TryParse((latest ?? "").TrimStart('v', 'V'), out Version? newer)
 			&& Version.TryParse((current ?? "").TrimStart('v', 'V'), out Version? older)
 			&& newer > older;

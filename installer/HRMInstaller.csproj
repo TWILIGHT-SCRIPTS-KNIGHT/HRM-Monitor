@@ -10,8 +10,8 @@
     <PlatformTarget>x64</PlatformTarget>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Payload is baked in by build-installer.ps1 so Setup ships as one file. -->
-    <EmbeddedResource Include="payload\HRMMonitor.exe" LogicalName="HRMMonitor.exe" />
+    <!-- Baked in by build-installer.ps1 as an offline fallback; Setup prefers the newest GitHub build. -->
+    <EmbeddedResource Include="payload\HRMMonitor.exe" LogicalName="HRMMonitor.exe" Condition="Exists('payload\HRMMonitor.exe')" />
     <Compile Include="..\shared\ReleaseCheck.cs" Link="ReleaseCheck.cs" />
   </ItemGroup>
 </Project>

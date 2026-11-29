@@ -87,12 +87,17 @@ public partial class InstallerWindow : Window
 		DesktopCheck.IsEnabled = false;
 		LaunchCheck.IsEnabled = false;
 		Progress.Visibility = Visibility.Visible;
-		StatusText.Text = "Installing files…";
+		StatusText.Text = "Checking GitHub for the latest build…";
 
 		(bool ok, string error) = await Task.Run(() =>
 		{
-			bool result = Installer.TryInstall(desktop, out string message);
+			bool result = Installer.TryInstall(desktop, Report, out string message);
 			return (result, message);
+
+			void Report(string text)
+			{
+				Dispatcher.BeginInvoke(new Action(() => StatusText.Text = text));
+			}
 		});
 
 		Progress.Visibility = Visibility.Collapsed;
@@ -108,7 +113,7 @@ public partial class InstallerWindow : Window
 		}
 
 		_installed = true;
-		StatusText.Text = "Installed. HRM Monitor is in your Start menu" + (desktop ? " and on your desktop." : ".");
+		StatusText.Text = "Installed v" + Installer.InstalledVersion() + ". HRM Monitor is in your Start menu" + (desktop ? " and on your desktop." : ".");
 		InstallButton.Content = "Finish";
 		InstallButton.IsEnabled = true;
 		CancelButton.Visibility = Visibility.Collapsed;

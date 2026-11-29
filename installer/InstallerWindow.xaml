@@ -128,6 +128,8 @@
                    Foreground="#F4ECF6" FontSize="15" TextWrapping="Wrap" />
         <TextBlock Text="No administrator rights needed — everything stays in your user profile."
                    Foreground="#9C8EA5" FontSize="13" Margin="0,6,0,0" TextWrapping="Wrap" />
+        <TextBlock Text="Setup downloads the newest published build from GitHub, so you always get the latest version."
+                   Foreground="#9C8EA5" FontSize="13" Margin="0,6,0,0" TextWrapping="Wrap" />
 
         <Border Background="#171020" BorderBrush="#2B1F33" BorderThickness="1" CornerRadius="10" Padding="14,11" Margin="0,18,0,0">
           <StackPanel>

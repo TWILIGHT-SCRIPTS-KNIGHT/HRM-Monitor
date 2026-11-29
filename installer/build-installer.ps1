@@ -1,6 +1,7 @@
 # Builds the shippable artifacts:
 #   publish/win-x64/HRMMonitor.exe        - self-contained single-file app, signed
-#   publish/setup/HRM Monitor Setup.exe   - branded installer with the app baked in, signed
+#   publish/setup/HRM Monitor Setup.exe   - small branded installer that downloads that app
+#                                           from the newest GitHub release, signed
 param([switch]$SkipSign)
 
 $ErrorActionPreference = "Stop"
@@ -39,9 +40,11 @@ if (-not $SkipSign) {
     & (Join-Path $PSScriptRoot "sign.ps1") -File $appExe
 }
 
-Write-Host "== staging payload"
-New-Item -ItemType Directory -Force -Path $payloadDir | Out-Null
-Copy-Item -LiteralPath $appExe -Destination $payloadDir -Force
+# Setup pulls the app from GitHub, so nothing gets embedded and Setup stays tiny.
+if (Test-Path $payloadDir) {
+    Write-Host "== dropping embedded payload"
+    Remove-Item $payloadDir -Recurse -Force
+}
 
 # The setup reports its own version, so it must match the app it carries.
 $appVersion = (Get-Item $appExe).VersionInfo.ProductVersion
