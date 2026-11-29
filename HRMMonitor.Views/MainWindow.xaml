@@ -100,6 +100,7 @@
        reading as a single dead rectangle, and stays translucent so the blur shows. -->
   <Border x:Name="GlassShell"
                  RenderOptions.ClearTypeHint="Enabled"
+                 BorderBrush="Transparent" BorderThickness="1" CornerRadius="16"
                  Margin="12">
             <Border.Effect>
               <DropShadowEffect BlurRadius="34" ShadowDepth="0" Opacity="0.65" Color="#000000" />
@@ -111,11 +112,21 @@
         <GradientStop Color="#B008080F" Offset="1" />
       </LinearGradientBrush>
     </Border.Background>
-    <Grid>
+    <Grid Name="ShellGrid">
       <Grid.RowDefinitions>
         <RowDefinition Height="52" />
         <RowDefinition Height="*" />
       </Grid.RowDefinitions>
+
+      <!-- Frosted backdrop. DWM acrylic is only ever the dark material on a layered window,
+           so the blur is our own: a capture of what sits behind the window, blurred here. -->
+      <Grid Name="BlurLayer" Grid.RowSpan="2" Visibility="Collapsed" IsHitTestVisible="False" ClipToBounds="True">
+        <Image Name="BlurImage" Stretch="Fill" Margin="-28" RenderOptions.BitmapScalingMode="HighQuality">
+          <Image.Effect>
+            <BlurEffect Radius="26" KernelType="Gaussian" RenderingBias="Performance" />
+          </Image.Effect>
+        </Image>
+      </Grid>
         <Thumb Name="ResizeGrip" Grid.Row="1" Width="18" Height="18" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="SizeNWSE" DragDelta="ResizeGrip_DragDelta" Opacity="0.4">
           <Thumb.Template>
             <ControlTemplate TargetType="{x:Type Thumb}">

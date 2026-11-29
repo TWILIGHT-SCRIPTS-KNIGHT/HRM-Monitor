@@ -9,6 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
 using System.Windows.Media;
+using System.Windows.Media.Effects;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using HRMMonitor.Models;
@@ -70,6 +71,13 @@ public partial class MainWindow : Window, IComponentConnector
 	{
 		_suppressChanges = true;
 		InitializeComponent();
+		LocationChanged += (object? _, EventArgs _) => UpdateBlurBackdrop();
+		SizeChanged += (object? _, SizeChangedEventArgs _) =>
+		{
+			UpdateBlurClip();
+			UpdateBlurBackdrop();
+		};
+		BlurLayer.SizeChanged += (object? _, SizeChangedEventArgs _) => UpdateBlurClip();
 		BuildVrStatsRows();
 		MigrateSettings();
 		LoadSettings();
@@ -87,7 +95,12 @@ public partial class MainWindow : Window, IComponentConnector
 	protected override void OnSourceInitialized(EventArgs e)
 	{
 		base.OnSourceInitialized(e);
-		GlassWindow.SetAcrylic(this, !_trueTransparency);
+		GlassWindow.SetBackdrop(this, GlassWindow.Backdrop.Tinted);
+		if (_trueTransparency)
+		{
+			// The backdrop capture needs a window handle, which only exists from here on.
+			ApplyTrueTransparency(true);
+		}
 	}
 
 	private void TitleBar_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -1911,11 +1924,104 @@ public partial class MainWindow : Window, IComponentConnector
 
 		PaintShell(AppSettings.Instance.Theme);
 
-		// The window also carries a DWM acrylic tint behind the client area. Leaving it on made
-		// "transparent" look like a slightly lighter dark window, because that backdrop is what
-		// showed through the zero-alpha shell.
-		GlassWindow.SetAcrylic(this, !enabled);
+		// DWM acrylic is only ever the dark material on a layered window, so it is switched off
+		// here and the frosted look comes from our own blurred capture of what is behind.
+		GlassWindow.SetBackdrop(this, enabled ? GlassWindow.Backdrop.Off : GlassWindow.Backdrop.Tinted);
+		GlassShell.BorderBrush = enabled ? ClearOutlineBrush : Brushes.Transparent;
+		// A drop shadow under a see-through blurred shell reads as grime; the outline gives the edge.
+		GlassShell.Effect = enabled ? null : ShellShadow;
+		if (enabled)
+		{
+			StartBlurBackdrop();
+		}
+		else
+		{
+			StopBlurBackdrop();
+		}
+
 		AppSettings.Instance.TrueTransparency = enabled;
+	}
+
+	private DispatcherTimer? _blurTimer;
+
+	private void StartBlurBackdrop()
+	{
+		if (BlurLayer == null || BlurImage == null)
+		{
+			return;
+		}
+
+		BlurLayer.Visibility = Visibility.Visible;
+		IntPtr hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+		if (hwnd != IntPtr.Zero)
+		{
+			// Without this the capture would contain this window, and the blur would smear our own content.
+			ScreenCapture.ExcludeFromCapture(hwnd, exclude: true);
+		}
+
+		_blurTimer ??= new DispatcherTimer
+		{
+			Interval = TimeSpan.FromMilliseconds(600.0)
+		};
+		_blurTimer.Tick -= BlurTimer_Tick;
+		_blurTimer.Tick += BlurTimer_Tick;
+		_blurTimer.Start();
+		UpdateBlurClip();
+		UpdateBlurBackdrop();
+	}
+
+	private void StopBlurBackdrop()
+	{
+		_blurTimer?.Stop();
+		if (BlurLayer != null)
+		{
+			BlurLayer.Visibility = Visibility.Collapsed;
+		}
+
+		if (BlurImage != null)
+		{
+			BlurImage.Source = null;
+		}
+
+		IntPtr hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+		if (hwnd != IntPtr.Zero)
+		{
+			ScreenCapture.ExcludeFromCapture(hwnd, exclude: false);
+		}
+	}
+
+	private void BlurTimer_Tick(object? sender, EventArgs e)
+	{
+		UpdateBlurBackdrop();
+	}
+
+	/// <summary>Refreshes the frosted backdrop from the screen behind the window.</summary>
+	private void UpdateBlurBackdrop()
+	{
+		if (!_trueTransparency || BlurImage == null || WindowState == WindowState.Minimized || !IsVisible)
+		{
+			return;
+		}
+
+		BlurImage.Source = ScreenCapture.CaptureBehindWindow(this, 28) ?? BlurImage.Source;
+	}
+
+	private void UpdateBlurClip()
+	{
+		if (BlurLayer == null)
+		{
+			return;
+		}
+
+		double width = BlurLayer.ActualWidth;
+		double height = BlurLayer.ActualHeight;
+		if (width <= 0.0 || height <= 0.0)
+		{
+			return;
+		}
+
+		// Same radius as the shell, so the square capture never pokes past the rounded edge.
+		BlurLayer.Clip = new RectangleGeometry(new Rect(0.0, 0.0, width, height), 16.0, 16.0);
 	}
 
 	private Color _accent = Color.FromRgb(0xE0, 0x35, 0x35);
@@ -1925,8 +2031,33 @@ public partial class MainWindow : Window, IComponentConnector
 	// ever letting more of the desktop through.
 	private double _glassOpacity = 65.0;
 
-	// When on, the shell is painted at alpha 0 and the layered window shows the desktop.
+	// When on, the shell is painted at alpha 0 and the layered window shows the frosted desktop.
 	private bool _trueTransparency;
+
+	/// <summary>Edge drawn around the shell while true transparency is on, so the window still reads as one.</summary>
+	private static readonly Brush ClearOutlineBrush = FrozenOutline();
+
+	private static readonly Effect ShellShadow = CreateShellShadow();
+
+	private static Effect CreateShellShadow()
+	{
+		DropShadowEffect shadow = new DropShadowEffect
+		{
+			BlurRadius = 34.0,
+			ShadowDepth = 0.0,
+			Opacity = 0.65,
+			Color = Colors.Black
+		};
+		shadow.Freeze();
+		return shadow;
+	}
+
+	private static Brush FrozenOutline()
+	{
+		SolidColorBrush brush = new SolidColorBrush(Color.FromArgb(0x4D, 0xFF, 0xFF, 0xFF));
+		brush.Freeze();
+		return brush;
+	}
 
 	/// <summary>Mixes <paramref name="b"/> into <paramref name="a"/>; keeps a's alpha.</summary>
 	private static Color Blend(Color a, Color b, double amount)
