@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window x:Class="HRMMonitor.Views.UpdateWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Updating HRM Monitor" Width="380" SizeToContent="Height" WindowStyle="None" AllowsTransparency="True" Background="#00FFFFFF" WindowStartupLocation="CenterOwner" Topmost="True" ResizeMode="NoResize" xmlns:views="clr-namespace:HRMMonitor.Views;assembly=HRMMonitor">
+  <Border CornerRadius="16" Background="#CC101018" BorderBrush="#33FFFFFF" BorderThickness="1" Padding="20,18">
+    <Border.Effect>
+      <DropShadowEffect BlurRadius="24" ShadowDepth="0" Opacity="0.55" Color="#000000" />
+    </Border.Effect>
+    <StackPanel>
+      <TextBlock Text="⬆  UPDATING" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" />
+      <TextBlock Name="SubLbl" Text="Downloading the newest build…" FontSize="11" Foreground="#FF888899" HorizontalAlignment="Center" Margin="0,8,0,0" TextWrapping="Wrap" TextAlignment="Center" />
+      <ProgressBar Name="Bar" Height="6" Minimum="0" Maximum="100" Value="0" Margin="0,14,0,0" BorderThickness="0" Background="#33000000" Foreground="{StaticResource AccentBrush}" />
+      <Border Background="#59000000" CornerRadius="6" Margin="0,12,0,0" Padding="10,8">
+        <TextBlock Name="StatusLbl" FontFamily="Consolas" FontSize="11" Foreground="#FF4488cc" HorizontalAlignment="Center" Text="starting…" TextWrapping="Wrap" />
+      </Border>
+      <Button Name="CloseBtn" Content="Close" Margin="0,14,0,0" Visibility="Collapsed" Click="CloseBtn_Click" />
+    </StackPanel>
+  </Border>
+</Window>

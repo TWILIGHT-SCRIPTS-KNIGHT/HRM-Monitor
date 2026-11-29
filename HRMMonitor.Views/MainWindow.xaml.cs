@@ -87,7 +87,7 @@ public partial class MainWindow : Window, IComponentConnector
 	protected override void OnSourceInitialized(EventArgs e)
 	{
 		base.OnSourceInitialized(e);
-		GlassWindow.Apply(this);
+		GlassWindow.SetAcrylic(this, !_trueTransparency);
 	}
 
 	private void TitleBar_MouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -489,7 +489,7 @@ public partial class MainWindow : Window, IComponentConnector
 		{
 			((DispatcherObject)this).Dispatcher.Invoke((Action)(() =>
 			{
-				ShowUpdateAlert(release);
+				ShowUpdateWindow(release);
 			}));
 		};
 		_license.StatusChanged += (LicenseStatus s) =>
@@ -1888,7 +1888,7 @@ public partial class MainWindow : Window, IComponentConnector
 
 	private void TrueTransparency_Changed(object sender, RoutedEventArgs e)
 	{
-		if (_suppressChanges || TrueTransparencyCheck == null)
+		if (TrueTransparencyCheck == null)
 		{
 			return;
 		}
@@ -1910,6 +1910,11 @@ public partial class MainWindow : Window, IComponentConnector
 		}
 
 		PaintShell(AppSettings.Instance.Theme);
+
+		// The window also carries a DWM acrylic tint behind the client area. Leaving it on made
+		// "transparent" look like a slightly lighter dark window, because that backdrop is what
+		// showed through the zero-alpha shell.
+		GlassWindow.SetAcrylic(this, !enabled);
 		AppSettings.Instance.TrueTransparency = enabled;
 	}
 
@@ -2047,7 +2052,10 @@ public partial class MainWindow : Window, IComponentConnector
 			StartPoint = new Point(0.0, 0.0),
 			EndPoint = new Point(0.65, 1.0)
 		};
-		byte alpha = _trueTransparency ? (byte)0 : (byte)Math.Round(255.0 * Math.Clamp(_glassOpacity, 0.0, 100.0) / 100.0);
+		// The checkbox is the source of truth; _trueTransparency mirrors it, so the shell can
+		// never keep a tint while the setting says it is clear.
+		bool clear = TrueTransparencyCheck?.IsChecked == true || _trueTransparency;
+		byte alpha = clear ? (byte)0 : (byte)Math.Round(255.0 * Math.Clamp(_glassOpacity, 0.0, 100.0) / 100.0);
 		gradient.GradientStops.Add(new GradientStop(WithAlpha(TintShell(top), alpha), 0.0));
 		gradient.GradientStops.Add(new GradientStop(WithAlpha(TintShell(mid), alpha), 0.45));
 		gradient.GradientStops.Add(new GradientStop(WithAlpha(TintShell(bottom), alpha), 1.0));
@@ -2457,11 +2465,11 @@ public partial class MainWindow : Window, IComponentConnector
 		_discord.SetTrack(_lastTrack, _lastArtist);
 	}
 
-	private void ShowUpdateAlert(HRMShared.ReleaseInfo release)
+	private void ShowUpdateWindow(HRMShared.ReleaseInfo release)
 	{
-		UpdateAlertWindow updateAlertWindow = new UpdateAlertWindow(release.PageUrl, release.Version);
-		updateAlertWindow.Owner = this;
-		updateAlertWindow.Show();
+		UpdateWindow updateWindow = new UpdateWindow(release);
+		updateWindow.Owner = this;
+		updateWindow.Show();
 	}
 
 	private void Window_StateChanged(object sender, EventArgs e)

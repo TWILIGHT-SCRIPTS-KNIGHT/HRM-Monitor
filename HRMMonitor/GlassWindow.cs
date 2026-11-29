@@ -20,6 +20,7 @@ namespace HRMMonitor;
 internal static class GlassWindow
 {
     private const int WcaAccentPolicy = 19;
+    private const int AccentDisabled = 0;
     private const int AccentEnableAcrylicBlurBehind = 4;
     private const int AccentEnableBlurBehind = 3;
 
@@ -49,6 +50,28 @@ internal static class GlassWindow
 
     [DllImport("dwmapi.dll", PreserveSig = true)]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    /// <summary>
+    /// Turns the backdrop on or off for an existing window. Off sends the disabled accent
+    /// policy, which removes the tinted blur DWM composites behind the client area - that
+    /// tint is what kept the window looking opaque no matter how clear its own paint was.
+    /// </summary>
+    public static void SetAcrylic(Window window, bool enabled)
+    {
+        IntPtr hwnd = new WindowInteropHelper(window).Handle;
+        if (hwnd == IntPtr.Zero)
+        {
+            return;
+        }
+
+        if (enabled)
+        {
+            Apply(window);
+            return;
+        }
+
+        TryAccent(hwnd, AccentDisabled, 0);
+    }
 
     /// <summary>Applies dark mode, rounded corners and an acrylic backdrop to <paramref name="window"/>.</summary>
     public static void Apply(Window window)
