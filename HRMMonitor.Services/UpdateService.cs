@@ -17,7 +17,7 @@ public class UpdateService : IDisposable
 
 	private bool _checking;
 
-	public event Action<string>? UpdateAvailable;
+	public event Action<ReleaseInfo>? UpdateAvailable;
 
 	public UpdateService()
 	{
@@ -52,9 +52,9 @@ public class UpdateService : IDisposable
 		try
 		{
 			ReleaseInfo? latest = await ReleaseCheck.LatestAsync(_http);
-			if (latest != null && !string.IsNullOrEmpty(latest.ZipUrl) && ReleaseCheck.IsNewer(latest.Version, Version))
+			if (latest != null && !string.IsNullOrEmpty(latest.PageUrl) && ReleaseCheck.IsNewer(latest.Version, Version))
 			{
-				UpdateAvailable?.Invoke(latest.ZipUrl);
+				UpdateAvailable?.Invoke(latest);
 			}
 		}
 		catch

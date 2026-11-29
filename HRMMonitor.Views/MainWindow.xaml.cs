@@ -483,11 +483,11 @@ public partial class MainWindow : Window, IComponentConnector
 				UpdatePreview();
 			}), Array.Empty<object>());
 		};
-		_updater.UpdateAvailable += (string url) =>
+		_updater.UpdateAvailable += (HRMShared.ReleaseInfo release) =>
 		{
 			((DispatcherObject)this).Dispatcher.Invoke((Action)(() =>
 			{
-				ShowUpdateAlert(url);
+				ShowUpdateAlert(release);
 			}));
 		};
 		_license.StatusChanged += (LicenseStatus s) =>
@@ -2425,9 +2425,9 @@ public partial class MainWindow : Window, IComponentConnector
 		_discord.SetTrack(_lastTrack, _lastArtist);
 	}
 
-	private void ShowUpdateAlert(string downloadUrl)
+	private void ShowUpdateAlert(HRMShared.ReleaseInfo release)
 	{
-		UpdateAlertWindow updateAlertWindow = new UpdateAlertWindow(downloadUrl);
+		UpdateAlertWindow updateAlertWindow = new UpdateAlertWindow(release.PageUrl, release.Version);
 		updateAlertWindow.Owner = this;
 		updateAlertWindow.Show();
 	}

@@ -32,6 +32,16 @@ public static class ReleaseCheck
 		("TWILIGHT-SCRIPTS-KNIGHT", "HRM-Monitor")
 	};
 
+	/// <summary>Releases page of the repository new builds are published to.</summary>
+	public static string LatestPageUrl
+	{
+		get
+		{
+			(string owner, string repo) = Sources[^1];
+			return $"https://github.com/{owner}/{repo}/releases/latest";
+		}
+	}
+
 	public static async Task<ReleaseInfo?> LatestAsync(HttpClient http, CancellationToken token = default)
 	{
 		ReleaseInfo? best = null;

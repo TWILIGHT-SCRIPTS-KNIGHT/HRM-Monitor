@@ -3,12 +3,13 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Markup;
 using System.Windows.Threading;
+using HRMShared;
 
 namespace HRMMonitor.Views;
 
 public partial class UpdateAlertWindow : Window, IComponentConnector
 {
-	private readonly string _downloadUrl;
+	private readonly string _pageUrl;
 
 	private readonly DispatcherTimer _timer = new DispatcherTimer
 	{
@@ -17,13 +18,14 @@ public partial class UpdateAlertWindow : Window, IComponentConnector
 
 	private int _secondsLeft = 10;
 
-	public UpdateAlertWindow(string downloadUrl)
+	public UpdateAlertWindow(string pageUrl, string version)
 	{
-		//IL_0001: Unknown result type (might be due to invalid IL or missing references)
-		//IL_0006: Unknown result type (might be due to invalid IL or missing references)
-		//IL_001f: Expected Obj, but got Unknown
 		InitializeComponent();
-		_downloadUrl = downloadUrl;
+		_pageUrl = string.IsNullOrWhiteSpace(pageUrl) ? ReleaseCheck.LatestPageUrl : pageUrl;
+		if (!string.IsNullOrWhiteSpace(version))
+		{
+			SubLbl.Text = "v" + version + " is on GitHub — opening its release page.";
+		}
 		_timer.Tick += Timer_Tick;
 		_timer.Start();
 	}
@@ -53,15 +55,7 @@ public partial class UpdateAlertWindow : Window, IComponentConnector
 		_timer.Stop();
 		try
 		{
-			if (!_downloadUrl.Contains("github.com"))
-			{
-				_ = _downloadUrl;
-			}
-			else
-			{
-				_downloadUrl.Replace("zipball_url", "html_url");
-			}
-			Process.Start(new ProcessStartInfo("https://github.com/twilightknight869/Multi-Purpose-HRM-Monitor-For-VRC/releases/latest")
+			Process.Start(new ProcessStartInfo(_pageUrl)
 			{
 				UseShellExecute = true
 			});
